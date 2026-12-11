@@ -1,0 +1,180 @@
+{
+  "id": "codeshape",
+  "name": "Codeshape Formatter",
+  "description": "Deterministically formats outbound agent reply prose with the Zig codeshape clause-aware layout engine while preserving code blocks, tables, and OpenClaw rich-output syntax.",
+  "version": "0.1.0",
+  "categories": [
+    "other"
+  ],
+  "activation": {
+    "onStartup": true
+  },
+  "configSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "enabled": {
+        "type": "boolean",
+        "default": false,
+        "description": "Enable codeshape formatting globally for eligible reply payloads."
+      },
+      "layout": {
+        "type": "string",
+        "enum": [
+          "plain",
+          "clauses",
+          "codeshape",
+          "calm"
+        ],
+        "default": "codeshape",
+        "description": "Clause layout mode passed to the codeshape engine."
+      },
+      "width": {
+        "type": "integer",
+        "minimum": 20,
+        "maximum": 120,
+        "default": 56,
+        "description": "Target column width for shaped prose (20 to 120)."
+      },
+      "kinds": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "enum": [
+            "final",
+            "block",
+            "tool"
+          ]
+        },
+        "uniqueItems": true,
+        "default": [
+          "final",
+          "block"
+        ],
+        "description": "Reply payload kinds eligible for shaping (final, block, tool)."
+      },
+      "channels": {
+        "type": "object",
+        "description": "Per-channel overrides keyed by OpenClaw channel id (for example telegram, slack, whatsapp).",
+        "additionalProperties": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "description": "Override global enablement for this channel."
+            },
+            "layout": {
+              "type": "string",
+              "enum": [
+                "plain",
+                "clauses",
+                "codeshape",
+                "calm"
+              ],
+              "description": "Override layout mode for this channel."
+            },
+            "width": {
+              "type": "integer",
+              "minimum": 20,
+              "maximum": 120,
+              "description": "Override target column width for this channel."
+            }
+          }
+        },
+        "default": {}
+      },
+      "binaryPath": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Optional explicit path to the codeshape CLI binary. Falls back to CODESHAPE_BIN, then `codeshape` on PATH."
+      },
+      "softBudgetMs": {
+        "type": "integer",
+        "minimum": 100,
+        "maximum": 14000,
+        "default": 1500,
+        "description": "Per-payload soft execution timeout in milliseconds (below OpenClaw's 15s hook timeout). Fails open on expiry."
+      },
+      "budgetKiB": {
+        "type": "integer",
+        "minimum": 4,
+        "maximum": 1024,
+        "default": 256,
+        "description": "Maximum UTF-8 payload size in KiB eligible for shaping. Larger payloads pass through unchanged."
+      }
+    }
+  },
+  "configGroups": [
+    {
+      "id": "formatting",
+      "title": "Formatting",
+      "order": 10,
+      "properties": [
+        "enabled",
+        "layout",
+        "width",
+        "kinds"
+      ]
+    },
+    {
+      "id": "channels",
+      "title": "Channel overrides",
+      "order": 20,
+      "properties": [
+        "channels"
+      ]
+    },
+    {
+      "id": "engine",
+      "title": "Engine & guardrails",
+      "order": 30,
+      "properties": [
+        "binaryPath",
+        "softBudgetMs",
+        "budgetKiB"
+      ]
+    }
+  ],
+  "uiHints": {
+    "enabled": {
+      "label": "Enable globally",
+      "help": "Turn codeshape formatting on by default across all channels unless overridden per channel or session."
+    },
+    "layout": {
+      "label": "Layout mode",
+      "help": "Clause-shaping profile: plain, clauses, codeshape, or calm."
+    },
+    "width": {
+      "label": "Target width (columns)",
+      "help": "Prose measure between 20 and 120 columns (default 56).",
+      "placeholder": "56"
+    },
+    "kinds": {
+      "label": "Payload kinds",
+      "help": "Which reply_payload_sending kinds to shape. Use [\"final\"] if block streaming splits sentences."
+    },
+    "channels": {
+      "label": "Per-channel settings",
+      "help": "Override enabled, layout, or width for individual channels."
+    },
+    "binaryPath": {
+      "label": "Codeshape binary path",
+      "help": "Optional explicit path to the codeshape executable. Leave blank to use CODESHAPE_BIN or PATH.",
+      "placeholder": "/usr/local/bin/codeshape",
+      "advanced": true
+    },
+    "softBudgetMs": {
+      "label": "Soft timeout (ms)",
+      "help": "Hard kill timer per payload (100–14000 ms). Fails open if exceeded.",
+      "placeholder": "1500",
+      "advanced": true
+    },
+    "budgetKiB": {
+      "label": "Input size cap (KiB)",
+      "help": "Payloads larger than this UTF-8 size pass through unmodified (default 256 KiB).",
+      "placeholder": "256",
+      "advanced": true
+    }
+  }
+}
